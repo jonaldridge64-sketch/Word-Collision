@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Map</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght@0,9..144,200;0,9..144,400;1,9..144,200;1,9..144,300&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f0e8;
+    --ink: #1a1714;
+    --mid: #7a7268;
+    --faint: #e0d9cc;
+    --accent: #c94a2e;
+    --syn: #2c5f8a;
+    --ant: #c94a2e;
+    --rel: #5a7a3a;
+    --rhy: #8a5a2c;
+    --ety: #6a3a7a;
+  }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 24px 40px 18px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-bottom: 1px solid var(--faint);
+  }
+
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 200;
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+  }
+
+  header span {
+    font-size: 0.65rem;
+    color: var(--mid);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .input-zone {
+    display: flex;
+    align-items: center;
+    padding: 24px 40px;
+    border-bottom: 1px solid var(--faint);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .word-input-wrap {
+    flex: 1;
+    max-width: 280px;
+  }
+
+  .word-input-wrap label {
+    display: block;
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-bottom: 5px;
+  }
+
+  .word-input-wrap input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid var(--ink);
+    padding: 5px 0;
+    font-family: 'Fraunces', serif;
+    font-size: 1.6rem;
+    font-weight: 200;
+    font-style: italic;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .word-input-wrap input::placeholder { color: var(--faint); }
+  .word-input-wrap input:focus { border-color: var(--accent); }
+
+  .divider {
+    width: 80px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 8px;
+    flex-shrink: 0;
+  }
+
+  .divider-line {
+    width: 32px;
+    height: 1px;
+    background: var(--mid);
+    opacity: 0.35;
+  }
+
+  .controls {
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    margin-left: 32px;
+    flex-shrink: 0;
+  }
+
+  .go-btn {
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    padding: 10px 28px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .go-btn:hover { background: var(--accent); }
+  .go-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .key-link {
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: var(--faint);
+    white-space: nowrap;
+    padding-bottom: 2px;
+  }
+
+  .key-link:hover { color: var(--accent); }
+
+  .legend {
+    display: flex;
+    gap: 20px;
+    padding: 9px 40px;
+    border-bottom: 1px solid var(--faint);
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+  }
+
+  .legend-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .list-zone {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .list-panel {
+    padding: 36px 40px 60px;
+  }
+
+  .list-panel:first-child {
+    border-right: 1px solid var(--faint);
+  }
+
+  .panel-word {
+    font-family: 'Fraunces', serif;
+    font-weight: 200;
+    font-style: italic;
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--faint);
+  }
+
+  .bucket {
+    margin-bottom: 26px;
+  }
+
+  .bucket-label {
+    font-size: 0.58rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 9px;
+  }
+
+  .bucket-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .bucket-list li {
+    font-size: 0.88rem;
+    color: var(--ink);
+    line-height: 1.45;
+    padding-left: 14px;
+    position: relative;
+  }
+
+  .bucket-list li::before {
+    content: '\2013';
+    position: absolute;
+    left: 0;
+    color: var(--faint);
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+    gap: 10px;
+  }
+
+  .empty-line {
+    width: 36px;
+    height: 1px;
+    background: var(--faint);
+  }
+
+  .empty-state p {
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .status-bar {
+    padding: 8px 40px;
+    border-top: 1px solid var(--faint);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mid);
+    min-height: 28px;
+  }
+
+  .loading-dots::after {
+    content: '.';
+    animation: dots 1.2s steps(3, end) infinite;
+  }
+
+  @keyframes dots {
+    0%   { content: '.'; }
+    33%  { content: '..'; }
+    66%  { content: '...'; }
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,23,20,0.5);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-backdrop.hidden { display: none; }
+
+  .modal {
+    background: var(--bg);
+    border: 1px solid var(--ink);
+    padding: 40px 44px;
+    max-width: 440px;
+    width: 90%;
+  }
+
+  .modal h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 200;
+    font-style: italic;
+    font-size: 1.3rem;
+    margin-bottom: 10px;
+  }
+
+  .modal p {
+    font-size: 0.67rem;
+    color: var(--mid);
+    line-height: 1.75;
+    margin-bottom: 24px;
+  }
+
+  .modal p a { color: var(--accent); text-decoration: none; }
+
+  .modal input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid var(--ink);
+    padding: 8px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--ink);
+    outline: none;
+    letter-spacing: 0.05em;
+    margin-bottom: 24px;
+  }
+
+  .modal-actions { display: flex; gap: 12px; }
+
+  .modal-btn {
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    padding: 10px 24px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .modal-btn:hover { background: var(--accent); }
+
+  .modal-btn.ghost {
+    background: transparent;
+    color: var(--mid);
+    border: 1px solid var(--faint);
+  }
+
+  .modal-btn.ghost:hover { background: var(--faint); color: var(--ink); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Word Map</h1>
+  <span>Conceptual mapping tool</span>
+</header>
+
+<div class="input-zone">
+  <div class="word-input-wrap">
+    <label>First word</label>
+    <input type="text" id="word1" placeholder="silence" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="divider"><div class="divider-line"></div></div>
+  <div class="word-input-wrap">
+    <label>Second word</label>
+    <input type="text" id="word2" placeholder="thunder" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="controls">
+    <button class="go-btn" id="goBtn" onclick="runMap()">Map</button>
+    <span class="key-link" id="keyLink" onclick="showKeyModal()">API key</span>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--syn)"></div>Metaphor fields</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--rel)"></div>Unexpected connections</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--ant)"></div>Tension words</div>
+</div>
+
+<div class="list-zone">
+  <div class="list-panel" id="panel1">
+    <div class="empty-state">
+      <div class="empty-line"></div>
+      <p>Enter a word above</p>
+    </div>
+  </div>
+  <div class="list-panel" id="panel2">
+    <div class="empty-state">
+      <div class="empty-line"></div>
+      <p>Enter a word above</p>
+    </div>
+  </div>
+</div>
+
+<div class="status-bar" id="statusBar">Ready</div>
+
+<div class="modal-backdrop hidden" id="modalBackdrop">
+  <div class="modal">
+    <h2>Anthropic API key</h2>
+    <p>This tool calls the Anthropic API directly from your browser. Your key is held in memory for this session only and never stored or sent anywhere else.<br><br>
+    Get a key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>.</p>
+    <input type="text" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="saveKey()">Save key</button>
+      <button class="modal-btn ghost" onclick="hideKeyModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = [
+  { key: 'metaphor_fields',        label: 'Metaphor fields',        color: 'var(--syn)' },
+  { key: 'unexpected_connections', label: 'Unexpected connections', color: 'var(--rel)' },
+  { key: 'tension_words',          label: 'Tension words',          color: 'var(--ant)' },
+];
+
+let _apiKey = '';
+
+function showKeyModal() {
+  document.getElementById('apiKeyInput').value = _apiKey;
+  document.getElementById('modalBackdrop').classList.remove('hidden');
+  setTimeout(() => document.getElementById('apiKeyInput').focus(), 50);
+}
+
+function hideKeyModal() {
+  document.getElementById('modalBackdrop').classList.add('hidden');
+}
+
+function saveKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (val) {
+    _apiKey = val;
+    document.getElementById('keyLink').textContent = 'API key \u2713';
+    document.getElementById('keyLink').style.color = 'var(--rel)';
+    setStatus('Key saved (' + val.length + ' chars). Ready.');
+  }
+  hideKeyModal();
+}
+
+document.getElementById('modalBackdrop').addEventListener('click', function(e) {
+  if (e.target === document.getElementById('modalBackdrop')) hideKeyModal();
+});
+
+document.getElementById('apiKeyInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') saveKey();
+});
+
+async function fetchWordData(word) {
+  if (!_apiKey) { showKeyModal(); throw new Error('No API key'); }
+
+  const prompt = 'You are a creative thinking tool used by strategists and writers to unlock unexpected connections. For the word "' + word + '", return a JSON object with exactly these three keys:\n\n- metaphor_fields: An array of concrete nouns and short phrases drawn from domains where this word is commonly used as a metaphor, or that commonly lend metaphors to it. Do not explain — just return the raw words and fragments. Think across: nature, the body, architecture, industry, sport, weather, music, warfare, finance, ritual, science. Aim for 15-25 entries. Example for "pressure": tectonic, deep-sea, rehearsal, debt, valve, deadline, atmosphere, chest, furnace, dam.\n\n- unexpected_connections: An array of words and short phrases that have a genuine but non-obvious connection to the input word. Look across: shared etymological roots that have since diverged in meaning; the physical context or container the thing lives in; the category or system it belongs to but is rarely named as part of; things it depends on, is made of, or becomes; people or professions who use it in specific ways; historical or cultural moments where it mattered; things that are defined by its absence. The connection should be real and traceable, not just associative. Return the word or phrase only, no explanations. Aim for 15-25 entries. Example for "organic": origin, organ, organism, charter, guild, carbon, decomposition, certification, agriculture, humus. Example for "injectable": glass, vial, syringe, sterility, needle, parenteral, barrier, elastomer, closure, bolus.\n\n- tension_words: An array of words that create friction or strangeness when placed directly next to the input word. Not antonyms — words that resist it, make it uncomfortable, reframe it, or make it suddenly strange. Think about clashes of register, scale, texture, formality, speed. Aim for 15-25 entries. Example for "thunder": invoice, lace, footnote, velvet, permission, spreadsheet.\n\nReturn ONLY valid JSON. No explanation, no markdown, no backticks.';
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': _apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 4096,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(function() { return {}; });
+    throw new Error((err.error && err.error.message) || ('HTTP ' + resp.status));
+  }
+
+  const data = await resp.json();
+  const raw = data.content.map(function(b) { return b.text || ''; }).join('');
+  const clean = raw.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+function renderPanel(panelId, word, wordData) {
+  const panel = document.getElementById(panelId);
+  panel.innerHTML = '';
+
+  const heading = document.createElement('div');
+  heading.className = 'panel-word';
+  heading.textContent = word;
+  panel.appendChild(heading);
+
+  CATEGORIES.forEach(function(cat) {
+    const items = wordData[cat.key];
+    if (!items || items.length === 0) return;
+
+    const bucket = document.createElement('div');
+    bucket.className = 'bucket';
+
+    const lbl = document.createElement('div');
+    lbl.className = 'bucket-label';
+    lbl.style.color = cat.color;
+    lbl.textContent = cat.label;
+    bucket.appendChild(lbl);
+
+    const ul = document.createElement('ul');
+    ul.className = 'bucket-list';
+    items.forEach(function(item) {
+      const li = document.createElement('li');
+      li.textContent = item;
+      ul.appendChild(li);
+    });
+
+    bucket.appendChild(ul);
+    panel.appendChild(bucket);
+  });
+}
+
+async function runMap() {
+  const w1 = document.getElementById('word1').value.trim().toLowerCase();
+  const w2 = document.getElementById('word2').value.trim().toLowerCase();
+  if (!w1 || !w2) { setStatus('Enter both words first.'); return; }
+
+  const btn = document.getElementById('goBtn');
+  btn.disabled = true;
+  setStatus('Mapping ' + w1 + ' and ' + w2, true);
+
+  try {
+    const results = await Promise.all([fetchWordData(w1), fetchWordData(w2)]);
+    renderPanel('panel1', w1, results[0]);
+    renderPanel('panel2', w2, results[1]);
+    setStatus('Mapped: ' + w1 + '  \u00b7  ' + w2);
+  } catch (err) {
+    setStatus(err.message === 'No API key' ? 'Add your API key to continue.' : 'Error: ' + err.message);
+    console.error(err);
+  }
+
+  btn.disabled = false;
+}
+
+function setStatus(msg, loading) {
+  const bar = document.getElementById('statusBar');
+  bar.innerHTML = loading ? '<span class="loading-dots">' + msg + '</span>' : msg;
+}
+
+document.getElementById('word1').addEventListener('keydown', function(e) { if (e.key === 'Enter') runMap(); });
+document.getElementById('word2').addEventListener('keydown', function(e) { if (e.key === 'Enter') runMap(); });
+</script>
+</body>
+</html>
